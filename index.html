@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProduSys — Sistem Laporan Produksi</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Font Awesome -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+  <!-- DataTables -->
+  <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <!-- Custom CSS -->
+  <link href="css/style.css" rel="stylesheet" />
+</head>
+<body>
+
+<!-- ===================== LOADING SCREEN ===================== -->
+<div id="loadingScreen" class="loading-screen">
+  <div class="loading-inner">
+    <div class="loading-logo">
+      <i class="fa fa-industry"></i>
+      <span>ProduSys</span>
+    </div>
+    <div class="loading-bar-wrap">
+      <div class="loading-bar"></div>
+    </div>
+    <p class="loading-text">Memuat sistem...</p>
+  </div>
+</div>
+
+<!-- ===================== LOGIN PAGE ===================== -->
+<div id="loginPage" class="d-none">
+  <div class="login-bg">
+    <div class="login-overlay"></div>
+    <div class="login-container">
+      <div class="login-card">
+        <!-- Logo -->
+        <div class="login-logo">
+          <div class="login-icon-wrap">
+            <i class="fa fa-industry"></i>
+          </div>
+          <h1>ProduSys</h1>
+          <p>Sistem Laporan Produksi</p>
+        </div>
+
+        <!-- Form Login -->
+        <form id="loginForm" novalidate>
+          <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="loginUsername" placeholder="Username" autocomplete="username" required />
+            <label for="loginUsername"><i class="fa fa-user me-2"></i>Username</label>
+          </div>
+          <div class="form-floating mb-3 position-relative">
+            <input type="password" class="form-control" id="loginPassword" placeholder="Password" autocomplete="current-password" required />
+            <label for="loginPassword"><i class="fa fa-lock me-2"></i>Password</label>
+            <button type="button" class="btn-eye" id="togglePassword">
+              <i class="fa fa-eye"></i>
+            </button>
+          </div>
+          <div id="loginError" class="alert alert-danger d-none py-2 small"></div>
+          <button type="submit" class="btn btn-primary btn-login w-100" id="btnLogin">
+            <span class="btn-text"><i class="fa fa-sign-in-alt me-2"></i>Masuk</span>
+            <span class="btn-loading d-none"><i class="fa fa-spinner fa-spin me-2"></i>Memproses...</span>
+          </button>
+        </form>
+
+        <div class="login-footer">
+          <p>Versi 1.0 &copy; 2025 ProduSys</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MAIN APP ===================== -->
+<div id="mainApp" class="d-none">
+
+  <!-- NAVBAR -->
+  <nav class="navbar navbar-expand-lg sticky-top" id="mainNavbar">
+    <div class="container-fluid px-3">
+      <!-- Brand -->
+      <a class="navbar-brand" href="#">
+        <i class="fa fa-industry me-2"></i>
+        <span class="brand-text">ProduSys</span>
+      </a>
+
+      <!-- Mobile toggles -->
+      <div class="d-flex align-items-center gap-2 d-lg-none">
+        <button class="btn btn-icon" id="darkModeToggleMobile" title="Dark Mode">
+          <i class="fa fa-moon"></i>
+        </button>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+          <i class="fa fa-bars"></i>
+        </button>
+      </div>
+
+      <div class="collapse navbar-collapse" id="navbarContent">
+        <!-- Nav links (injected by JS based on role) -->
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0" id="navLinks"></ul>
+
+        <!-- Right side -->
+        <div class="navbar-right d-flex align-items-center gap-3">
+          <button class="btn btn-icon d-none d-lg-flex" id="darkModeToggle" title="Dark Mode">
+            <i class="fa fa-moon"></i>
+          </button>
+          <div class="user-pill" id="userPill">
+            <div class="user-avatar" id="userAvatar">U</div>
+            <span id="userDisplayName">Operator</span>
+            <span class="badge-role" id="userRoleBadge">User</span>
+          </div>
+          <button class="btn btn-outline-danger btn-sm" id="btnLogout">
+            <i class="fa fa-sign-out-alt me-1"></i>Keluar
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- PAGE CONTAINER -->
+  <div class="page-container" id="pageContainer">
+
+    <!-- ========== PAGE: DASHBOARD (Admin) ========== -->
+    <div class="page d-none" id="pageDashboard">
+      <div class="page-header">
+        <h2><i class="fa fa-chart-line me-2"></i>Dashboard Produksi</h2>
+        <div class="page-actions">
+          <button class="btn btn-outline-primary btn-sm" id="btnRefreshDashboard">
+            <i class="fa fa-sync-alt me-1"></i>Refresh
+          </button>
+          <span class="text-muted small" id="dashboardLastUpdate"></span>
+        </div>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="row g-3 mb-4" id="statsCards">
+        <div class="col-6 col-lg-3">
+          <div class="stat-card stat-blue">
+            <div class="stat-icon"><i class="fa fa-boxes"></i></div>
+            <div class="stat-value" id="statTotalProduksi">—</div>
+            <div class="stat-label">Total Produksi (Kg)</div>
+            <div class="stat-sub" id="statProduksiSub">Hari ini</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="stat-card stat-red">
+            <div class="stat-icon"><i class="fa fa-exclamation-triangle"></i></div>
+            <div class="stat-value" id="statTotalReject">—</div>
+            <div class="stat-label">Total Reject (Kg)</div>
+            <div class="stat-sub" id="statRejectSub">Hari ini</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="stat-card stat-green">
+            <div class="stat-icon"><i class="fa fa-tachometer-alt"></i></div>
+            <div class="stat-value" id="statEfisiensi">—</div>
+            <div class="stat-label">Efisiensi Rata-rata</div>
+            <div class="stat-sub" id="statEfisiensiSub">Hari ini</div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="stat-card stat-orange">
+            <div class="stat-icon"><i class="fa fa-clock"></i></div>
+            <div class="stat-value" id="statDowntime">—</div>
+            <div class="stat-label">Total Downtime (mnt)</div>
+            <div class="stat-sub" id="statDowntimeSub">Hari ini</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row 1 -->
+      <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h6><i class="fa fa-chart-bar me-2"></i>Produksi per Shift (7 Hari Terakhir)</h6>
+              <select class="form-select form-select-sm w-auto" id="chartPeriod">
+                <option value="7">7 Hari</option>
+                <option value="30">30 Hari</option>
+              </select>
+            </div>
+            <canvas id="chartProduksiShift" height="200"></canvas>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h6><i class="fa fa-chart-pie me-2"></i>Distribusi Reject</h6>
+            </div>
+            <canvas id="chartRejectDistribusi" height="200"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row 2 -->
+      <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h6><i class="fa fa-cogs me-2"></i>Mesin Paling Produktif</h6>
+            </div>
+            <canvas id="chartMesin" height="220"></canvas>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h6><i class="fa fa-stopwatch me-2"></i>Downtime per Mesin</h6>
+            </div>
+            <canvas id="chartDowntime" height="220"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending Approvals -->
+      <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="fa fa-clock me-2 text-warning"></i>Menunggu Approval</h6>
+          <span class="badge bg-warning text-dark" id="pendingCount">0</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0" id="tablePending">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Operator</th>
+                  <th>Mesin</th>
+                  <th>Produk</th>
+                  <th>Tonase</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="pendingBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== PAGE: INPUT LAPORAN ========== -->
+    <div class="page d-none" id="pageInput">
+      <div class="page-header">
+        <h2><i class="fa fa-plus-circle me-2"></i>Input Laporan Produksi</h2>
+        <div class="page-actions">
+          <button class="btn btn-outline-secondary btn-sm" id="btnSaveDraft">
+            <i class="fa fa-save me-1"></i>Simpan Draft
+          </button>
+          <span class="badge bg-secondary" id="draftBadge" style="display:none;">Draft tersimpan</span>
+        </div>
+      </div>
+
+      <form id="formLaporan" novalidate>
+        <!-- Data Utama -->
+        <div class="form-section">
+          <div class="form-section-title">
+            <i class="fa fa-info-circle me-2"></i>Data Utama
+          </div>
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label">Tanggal <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" id="fTanggal" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Shift <span class="text-danger">*</span></label>
+              <select class="form-select" id="fShift" required>
+                <option value="">— Pilih Shift —</option>
+                <option value="Shift 1">Shift 1</option>
+                <option value="Shift 2">Shift 2</option>
+                <option value="Shift 3">Shift 3</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Nama Operator <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="fOperator" placeholder="Nama operator" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Mesin <span class="text-danger">*</span></label>
+              <select class="form-select" id="fMesin" required>
+                <option value="">— Pilih Mesin —</option>
+                <option value="Mesin A">Mesin A</option>
+                <option value="Mesin B">Mesin B</option>
+                <option value="Mesin C">Mesin C</option>
+                <option value="Mesin D">Mesin D</option>
+                <option value="Mesin E">Mesin E</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Produk <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="fProduk" placeholder="Nama produk" list="produkList" required />
+              <datalist id="produkList">
+                <option value="Kantong PE">
+                <option value="Karung PP">
+                <option value="Film BOPP">
+                <option value="Wrap Stretch">
+                <option value="Label Laminasi">
+              </datalist>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Target Produksi (Kg) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" id="fTarget" placeholder="0" min="0" required />
+            </div>
+          </div>
+        </div>
+
+        <!-- Hasil Produksi -->
+        <div class="form-section">
+          <div class="form-section-title">
+            <i class="fa fa-boxes me-2"></i>Hasil Produksi
+          </div>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Roll</label>
+              <div class="input-group">
+                <input type="number" class="form-control" id="fRoll" placeholder="0" min="0" />
+                <span class="input-group-text">roll</span>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Pack</label>
+              <div class="input-group">
+                <input type="number" class="form-control" id="fPack" placeholder="0" min="0" />
+                <span class="input-group-text">pack</span>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Tonase <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="number" class="form-control" id="fTonase" placeholder="0" min="0" step="0.01" required />
+                <span class="input-group-text">Kg</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reject PM -->
+        <div class="form-section reject-pm-section">
+          <div class="form-section-title">
+            <i class="fa fa-recycle me-2"></i>Reject PM
+          </div>
+          <div class="row g-3">
+            <div class="col-6 col-md-4">
+              <label class="form-label">Kertas Murni</label>
+              <div class="input-group">
+                <input type="number" class="form-control reject-pm" id="fKertasMurni" placeholder="0" min="0" step="0.01" />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label">Kertas Laminasi</label>
+              <div class="input-group">
+                <input type="number" class="form-control reject-pm" id="fKertasLaminasi" placeholder="0" min="0" step="0.01" />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label">Bruck</label>
+              <div class="input-group">
+                <input type="number" class="form-control reject-pm" id="fBruck" placeholder="0" min="0" step="0.01" />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label">Curah PE</label>
+              <div class="input-group">
+                <input type="number" class="form-control reject-pm" id="fCurahPE" placeholder="0" min="0" step="0.01" />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label">Sampah PM</label>
+              <div class="input-group">
+                <input type="number" class="form-control reject-pm" id="fSampahPM" placeholder="0" min="0" step="0.01" />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label fw-semibold text-danger">Total Reject PM</label>
+              <div class="input-group">
+                <input type="number" class="form-control fw-bold" id="fTotalRejectPM" readonly value="0" />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reject CC -->
+        <div class="form-section reject-cc-section">
+          <div class="form-section-title">
+            <i class="fa fa-times-circle me-2"></i>Reject CC
+          </div>
+          <div class="row g-3">
+            <div class="col-6 col-md-3">
+              <label class="form-label">Bukaan Roll</label>
+              <div class="input-group">
+                <input type="number" class="form-control reject-cc" id="fBukaanRoll" placeholder="0" min="0" step="0.01" />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label">Sampah CC</label>
+              <div class="input-group">
+                <input type="number" class="form-control reject-cc" id="fSampahCC" placeholder="0" min="0" step="0.01" />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label">BS Turunan</label>
+              <div class="input-group">
+                <input type="number" class="form-control reject-cc" id="fBSTurunan" placeholder="0" min="0" step="0.01" />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label">Lipatan</label>
+              <div class="input-group">
+                <input type="number" class="form-control reject-cc" id="fLipatan" placeholder="0" min="0" step="0.01" />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold text-danger">Total Reject CC</label>
+              <div class="input-group">
+                <input type="number" class="form-control fw-bold" id="fTotalRejectCC" readonly value="0" />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Downtime -->
+        <div class="form-section">
+          <div class="form-section-title">
+            <i class="fa fa-stopwatch me-2"></i>Downtime
+          </div>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Downtime</label>
+              <div class="input-group">
+                <input type="number" class="form-control" id="fDowntime" placeholder="0" min="0" />
+                <span class="input-group-text">menit</span>
+              </div>
+            </div>
+            <div class="col-md-8">
+              <label class="form-label">Keterangan Downtime</label>
+              <textarea class="form-control" id="fKeteranganDowntime" rows="2" placeholder="Jelaskan penyebab downtime..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Otomatis -->
+        <div class="form-section summary-section">
+          <div class="form-section-title">
+            <i class="fa fa-calculator me-2"></i>Ringkasan Otomatis
+          </div>
+          <div class="row g-3">
+            <div class="col-6 col-md-3">
+              <div class="summary-box">
+                <div class="summary-label">Total Reject</div>
+                <div class="summary-value" id="summaryTotalReject">0 kg</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="summary-box">
+                <div class="summary-label">% Reject</div>
+                <div class="summary-value" id="summaryPersenReject">0%</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="summary-box">
+                <div class="summary-label">Efisiensi</div>
+                <div class="summary-value" id="summaryEfisiensi">0%</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="summary-box">
+                <div class="summary-label">Status</div>
+                <div class="summary-value" id="summaryStatus">Draft</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit Buttons -->
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline-secondary" id="btnReset">
+            <i class="fa fa-undo me-2"></i>Reset Form
+          </button>
+          <button type="submit" class="btn btn-primary btn-submit" id="btnSubmit">
+            <i class="fa fa-paper-plane me-2"></i>Kirim Laporan
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ========== PAGE: LAPORAN SAYA (User) ========== -->
+    <div class="page d-none" id="pageLaporanSaya">
+      <div class="page-header">
+        <h2><i class="fa fa-file-alt me-2"></i>Laporan Saya</h2>
+        <div class="page-actions">
+          <button class="btn btn-outline-primary btn-sm" id="btnRefreshLaporanSaya">
+            <i class="fa fa-sync-alt me-1"></i>Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter untuk user -->
+      <div class="filter-bar mb-3">
+        <div class="row g-2">
+          <div class="col-6 col-md-3">
+            <input type="date" class="form-control form-control-sm" id="filterSayaTanggalDari" placeholder="Dari" />
+          </div>
+          <div class="col-6 col-md-3">
+            <input type="date" class="form-control form-control-sm" id="filterSayaTanggalSampai" placeholder="Sampai" />
+          </div>
+          <div class="col-6 col-md-3">
+            <select class="form-select form-select-sm" id="filterSayaShift">
+              <option value="">Semua Shift</option>
+              <option value="Shift 1">Shift 1</option>
+              <option value="Shift 2">Shift 2</option>
+              <option value="Shift 3">Shift 3</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <button class="btn btn-primary btn-sm w-100" id="btnFilterSaya">
+              <i class="fa fa-filter me-1"></i>Filter
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover" id="tableLaporanSaya">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Shift</th>
+              <th>Mesin</th>
+              <th>Produk</th>
+              <th>Tonase</th>
+              <th>Reject</th>
+              <th>Efisiensi</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableLaporanSayaBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========== PAGE: SEMUA LAPORAN (Admin) ========== -->
+    <div class="page d-none" id="pageLaporanAdmin">
+      <div class="page-header">
+        <h2><i class="fa fa-list me-2"></i>Semua Laporan</h2>
+        <div class="page-actions">
+          <button class="btn btn-success btn-sm" id="btnExportExcel">
+            <i class="fa fa-file-excel me-1"></i>Excel
+          </button>
+          <button class="btn btn-danger btn-sm" id="btnExportPDF">
+            <i class="fa fa-file-pdf me-1"></i>PDF
+          </button>
+          <button class="btn btn-secondary btn-sm" id="btnPrint">
+            <i class="fa fa-print me-1"></i>Print
+          </button>
+          <button class="btn btn-outline-primary btn-sm" id="btnRefreshLaporanAdmin">
+            <i class="fa fa-sync-alt"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Admin -->
+      <div class="filter-bar mb-3">
+        <div class="row g-2">
+          <div class="col-6 col-md-2">
+            <input type="date" class="form-control form-control-sm" id="filterAdminTanggalDari" />
+          </div>
+          <div class="col-6 col-md-2">
+            <input type="date" class="form-control form-control-sm" id="filterAdminTanggalSampai" />
+          </div>
+          <div class="col-6 col-md-2">
+            <select class="form-select form-select-sm" id="filterAdminShift">
+              <option value="">Semua Shift</option>
+              <option value="Shift 1">Shift 1</option>
+              <option value="Shift 2">Shift 2</option>
+              <option value="Shift 3">Shift 3</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <select class="form-select form-select-sm" id="filterAdminMesin">
+              <option value="">Semua Mesin</option>
+              <option value="Mesin A">Mesin A</option>
+              <option value="Mesin B">Mesin B</option>
+              <option value="Mesin C">Mesin C</option>
+              <option value="Mesin D">Mesin D</option>
+              <option value="Mesin E">Mesin E</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <select class="form-select form-select-sm" id="filterAdminStatus">
+              <option value="">Semua Status</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Ditolak</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <button class="btn btn-primary btn-sm w-100" id="btnFilterAdmin">
+              <i class="fa fa-filter me-1"></i>Filter
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover table-sm" id="tableLaporanAdmin">
+          <thead>
+            <tr>
+              <th>Tgl</th>
+              <th>Shift</th>
+              <th>Operator</th>
+              <th>Mesin</th>
+              <th>Produk</th>
+              <th>Target</th>
+              <th>Tonase</th>
+              <th>Reject</th>
+              <th>%Rjt</th>
+              <th>Eff%</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableLaporanAdminBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========== PAGE: KELOLA USER (Admin) ========== -->
+    <div class="page d-none" id="pageKelolUser">
+      <div class="page-header">
+        <h2><i class="fa fa-users-cog me-2"></i>Kelola User</h2>
+        <div class="page-actions">
+          <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambahUser">
+            <i class="fa fa-user-plus me-1"></i>Tambah User
+          </button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover" id="tableUsers">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Nama Lengkap</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Terakhir Login</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableUsersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- end page-container -->
+</div><!-- end mainApp -->
+
+<!-- ======================== MODALS ======================== -->
+
+<!-- Modal Detail / Edit Laporan -->
+<div class="modal fade" id="modalDetailLaporan" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa fa-file-alt me-2"></i>Detail Laporan</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="modalDetailBody">
+        <!-- Diisi oleh JS -->
+      </div>
+      <div class="modal-footer" id="modalDetailFooter">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah User -->
+<div class="modal fade" id="modalTambahUser" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa fa-user-plus me-2"></i>Tambah User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formTambahUser" novalidate>
+          <div class="mb-3">
+            <label class="form-label">Username <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="newUsername" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="newFullname" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Password <span class="text-danger">*</span></label>
+            <input type="password" class="form-control" id="newPassword" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Role <span class="text-danger">*</span></label>
+            <select class="form-select" id="newRole" required>
+              <option value="user">User / Operator</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn btn-primary" id="btnSimpanUser">
+          <i class="fa fa-save me-1"></i>Simpan
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus -->
+<div class="modal fade" id="modalHapus" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title"><i class="fa fa-trash me-2"></i>Hapus Data</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0">Yakin ingin menghapus laporan ini? Data tidak dapat dikembalikan.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btnKonfirmasiHapus">
+          <i class="fa fa-trash me-1"></i>Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification Container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:9999;" id="toastContainer"></div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<!-- SheetJS untuk export Excel -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<!-- jsPDF untuk export PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.7.0/jspdf.plugin.autotable.min.js"></script>
+
+<script src="js/app.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
